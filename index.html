@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel English Quest</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3a86ff; --secondary: #00b4d8; --success: #06d6a0;
+            --error: #ef476f; --whatsapp: #25D366; --glass: rgba(255, 255, 255, 0.9);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        body { height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; background: #caf0f8; }
+        .sky-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, #90e0ef, #caf0f8); z-index: -1; }
+        .cloud { position: absolute; background: white; border-radius: 50px; opacity: 0.8; filter: blur(4px); animation: moveClouds linear infinite; }
+        @keyframes moveClouds { from { left: -250px; } to { left: 105vw; } }
+        .plane { position: absolute; font-size: 55px; top: 15%; z-index: 1; animation: flight 18s linear infinite; }
+        @keyframes flight { 0% { transform: translate(-100px, 0) rotate(3deg); } 100% { transform: translate(110vw, -20px) rotate(-3deg); } }
+        #app { width: 95%; max-width: 550px; background: var(--glass); backdrop-filter: blur(8px); border-radius: 30px; padding: 30px; text-align: center; box-shadow: 0 15px 35px rgba(0,0,0,0.08); position: relative; z-index: 10; }
+        .screen { display: none; flex-direction: column; animation: slideIn 0.4s ease-out; }
+        .active { display: flex; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        h1 { color: var(--primary); font-size: 1.8rem; margin-bottom: 5px; }
+        .welcome-text { color: #555; font-weight: 600; margin-bottom: 20px; font-size: 1.1rem; }
+        input { padding: 15px; border-radius: 12px; border: 2px solid #ade8f4; margin-bottom: 20px; font-size: 1.1rem; text-align: center; outline: none; width: 100%; }
+        .btn { background: var(--primary); color: white; border: none; padding: 16px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; transition: 0.3s; font-size: 1rem; margin: 5px 0; }
+        .btn-whatsapp { background: var(--whatsapp); display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
+        .progress-container { width: 100%; height: 10px; background: #e0f2f1; border-radius: 10px; margin: 15px 0; overflow: hidden; }
+        #progress-fill { width: 0%; height: 100%; background: var(--success); transition: 0.5s ease; }
+        .options-grid { display: grid; gap: 10px; margin-top: 15px; }
+        .option { background: white; border: 2px solid #e0f2f1; padding: 12px; border-radius: 15px; cursor: pointer; transition: 0.2s; font-weight: 500; }
+        .correct-anim { background: var(--success) !important; color: white; border-color: var(--success); }
+        .wrong-anim { background: var(--error) !important; color: white; border-color: var(--error); animation: shake 0.4s; }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-10px)} 75%{transform:translateX(10px)} }
+        .report-box { max-height: 250px; overflow-y: auto; margin: 15px 0; padding: 10px; border: 1px solid #ddd; border-radius: 15px; text-align: left; background: rgba(255,255,255,0.5); }
+        .report-item { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px dashed #ccc; }
+        .report-item:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+    <div class="sky-bg" id="sky-container"></div>
+    <div class="plane">✈️</div>
+
+    <audio id="audio-correct" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+    <audio id="audio-wrong" src="https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3"></audio>
+
+    <div id="app">
+        <div id="screen-start" class="screen active">
+            <p class="welcome-text">Welcome to the English lesson! 🎓</p>
+            <h1>Travel English Quest</h1>
+            <input type="text" id="player-name" placeholder="Write your name" maxlength="20">
+            <button class="btn" onclick="startGame()">Start Journey</button>
+        </div>
+
+        <div id="screen-levels" class="screen">
+            <h2>Select Level</h2>
+            <div class="options-grid">
+                <button class="btn" onclick="startLevel(1)">Level 1: Airport 🛫</button>
+                <button class="btn" style="background:var(--secondary)" onclick="startLevel(2)">Level 2: City Life 🚕</button>
+            </div>
+        </div>
+
+        <div id="screen-game" class="screen">
+            <div style="display:flex; justify-content: space-between; font-weight: bold;">
+                <span id="label-task">Task 1/10</span>
+                <span id="label-score" style="color:var(--primary)">Score: 0</span>
+            </div>
+            <div class="progress-container"><div id="progress-fill"></div></div>
+            <div id="hint-emoji" style="font-size: 50px; margin: 10px 0;">🌍</div>
+            <h3 id="question-text">Loading...</h3>
+            <div class="options-grid" id="options-box"></div>
+        </div>
+
+        <div id="screen-result" class="screen">
+            <h1>Assessment List</h1>
+            <div id="motivation-msg" style="margin: 10px 0; font-weight: 700; color: var(--primary); font-size: 1.2rem;"></div>
+            <div style="font-size: 2rem; font-weight: bold; color: var(--success);" id="final-score-val">0 / 10</div>
+            <div class="report-box" id="assessment-list"></div>
+            <button class="btn btn-whatsapp" onclick="sendToWhatsApp()">Нәтижені мұғалімге жіберу 📱</button>
+            <p style="font-size: 0.8rem; color: #888; margin-top: 5px;">Result also saved to teacher's table ✅</p>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby83m5IgYsIpKy9kTnwNs7Z7q_EXObFrnTqwM-Ytve0QN2I9T1uxD3jI-UsyHbuXMr4/exec";
+        const TEACHER_PHONE = "77085344085";
+
+        const questions = {
+            1: [
+                { q: "You need a _______ to board the plane.", a: "Ticket", o: ["Ticket", "Book", "Map"], hint: "🎫", exp: "A ticket is mandatory for boarding." },
+                { q: "Where do you check in your _______?", a: "Luggage", o: ["Luggage", "Lunch", "Pets"], hint: "🧳", exp: "Luggage means bags or suitcases." },
+                { q: "The plane takes off from the _______.", a: "Runway", o: ["Runway", "Road", "Beach"], hint: "🛫", exp: "A runway is where planes gain speed to fly." },
+                { q: "I have a window _______.", a: "Seat", o: ["Seat", "View", "Door"], hint: "💺", exp: "A seat is where you sit on the plane." },
+                { q: "Show your _______ at security.", a: "Passport", o: ["Passport", "Photo", "Phone"], hint: "🛂", exp: "A passport is your international ID." },
+                { q: "The flight is _______ by 30 minutes.", a: "Delayed", o: ["Delayed", "Broken", "Fast"], hint: "⏰", exp: "Delayed means it will happen later." },
+                { q: "Listen to the flight _______.", a: "Attendant", o: ["Attendant", "Driver", "Waiter"], hint: "👩‍✈️", exp: "An attendant helps passengers on board." },
+                { q: "Go to _______ 14 for boarding.", a: "Gate", o: ["Gate", "Hall", "Shop"], hint: "🚪", exp: "A gate is the exit to the plane." },
+                { q: "Please fasten your _______.", a: "Seatbelt", o: ["Seatbelt", "Shoes", "Watch"], hint: "🔏", exp: "A seatbelt is for your safety." },
+                { q: "Is this the way to _______ control?", a: "Passport", o: ["Passport", "Money", "Ticket"], hint: "👮", exp: "Passport control is for ID check." }
+            ],
+            2: [
+                { q: "I'd like to _______ a room, please.", a: "Book", o: ["Book", "Buy", "Live"], hint: "🏨", exp: "To book means to reserve a room." },
+                { q: "How much is the _______ to the city center?", a: "Fare", o: ["Fare", "Price", "Money"], hint: "🚕", exp: "Fare is the price you pay for transport." },
+                { q: "Excuse me, I am _______.", a: "Lost", o: ["Lost", "Gone", "Missed"], hint: "🗺️", exp: "Say 'I am lost' when you don't know the way." },
+                { q: "Do you have any _______ rooms?", a: "Vacant", o: ["Vacant", "Empty", "Free"], hint: "🛏️", exp: "Vacant means the room is not occupied." },
+                { q: "I'd like a _______ of the city.", a: "Map", o: ["Map", "Picture", "Guide"], hint: "🗺️", exp: "A map helps you find directions." },
+                { q: "Where is the nearest _______ machine?", a: "Cash", o: ["Cash", "Paper", "Bank"], hint: "🏧", exp: "ATM is a machine that gives cash." },
+                { q: "Can I pay by _______?", a: "Credit card", o: ["Credit card", "Paper", "Phone"], hint: "💳", exp: "You can pay using a credit card." },
+                { q: "The hotel _______ is at 12:00 PM.", a: "Check-out", o: ["Check-out", "Exit", "Bye"], hint: "🔑", exp: "Check-out is when you leave the hotel." },
+                { q: "Is _______ included in the price?", a: "Breakfast", o: ["Breakfast", "Bed", "Water"], hint: "🍳", exp: "Breakfast is the first meal of the day." },
+                { q: "Which _______ goes to the Museum?", a: "Bus", o: ["Bus", "Way", "Road"], hint: "🚌", exp: "You need to know the bus number." }
+            ]
+        };
+
+        let userName = "", level = 1, index = 0, score = 0, history = [];
+
+        function startGame() {
+            userName = document.getElementById('player-name').value.trim();
+            if(!userName) { alert("Please write your name!"); return; }
+            showScreen('screen-levels');
+        }
+
+        function startLevel(lvl) {
+            level = lvl; index = 0; score = 0; history = [];
+            showScreen('screen-game');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const data = questions[level][index];
+            document.getElementById('label-task').innerText = `Task ${index + 1}/10`;
+            document.getElementById('label-score').innerText = `Score: ${score}`;
+            document.getElementById('question-text').innerText = data.q;
+            document.getElementById('hint-emoji').innerText = data.hint;
+            document.getElementById('progress-fill').style.width = `${(index / 10) * 100}%`;
+            
+            const box = document.getElementById('options-box');
+            box.innerHTML = "";
+            [...data.o].sort(() => Math.random() - 0.5).forEach(opt => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.innerText = opt;
+                div.onclick = () => checkAnswer(opt, div);
+                box.appendChild(div);
+            });
+        }
+
+        function checkAnswer(choice, el) {
+            const data = questions[level][index];
+            const isCorrect = choice === data.a;
+            document.querySelectorAll('.option').forEach(o => o.style.pointerEvents = 'none');
+            
+            if(isCorrect) { 
+                score++; 
+                el.classList.add('correct-anim');
+                document.getElementById('audio-correct').play().catch(()=>{});
+            } else { 
+                el.classList.add('wrong-anim'); 
+                document.getElementById('audio-wrong').play().catch(()=>{});
+            }
+
+            history.push({ q: data.q, a: data.a, u: choice, s: isCorrect, exp: data.exp });
+            
+            setTimeout(() => {
+                index++;
+                if(index < 10) loadQuestion();
+                else finishGame();
+            }, 1200);
+        }
+
+        function finishGame() {
+            showScreen('screen-result');
+            document.getElementById('final-score-val').innerText = `${score} / 10`;
+            
+            const motivation = document.getElementById('motivation-msg');
+            if(score === 10) motivation.innerText = "Excellent! You're a pro! 🌟";
+            else if(score >= 7) motivation.innerText = "Great job! Almost perfect! 👍";
+            else if(score >= 5) motivation.innerText = "Good effort! Keep practicing! 📚";
+            else motivation.innerText = "Don't give up! Try one more time! 💪";
+
+            const list = document.getElementById('assessment-list');
+            list.innerHTML = `<strong>Студент: ${userName}</strong><br><br>`;
+            history.forEach((h, i) => {
+                list.innerHTML += `<div class="report-item">
+                    <strong>${i+1}. ${h.q.replace('_______', '<u>'+h.u+'</u>')}</strong><br>
+                    <span>Нәтиже: ${h.s ? '✅ Дұрыс' : '❌ Қате'}</span><br>
+                    ${!h.s ? '<span>Дұрыс жауабы: <b>' + h.a + '</b></span><br>' : ''}
+                    <small style="color:#666">💡 ${h.exp}</small>
+                </div>`;
+            });
+
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify({ name: userName, score: score, level: level === 1 ? 'Airport' : 'City Life' })
+            });
+        }
+
+        function sendToWhatsApp() {
+            let text = `🚀 *TRAVEL ENGLISH QUEST*\n👤 *Оқушы:* ${userName}\n🏆 *Ұпайы:* ${score}/10\n📍 *Деңгей:* ${level === 1 ? 'Airport' : 'City Life'}`;
+            window.open(`https://wa.me/${TEACHER_PHONE}?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function initClouds() {
+            const sky = document.getElementById('sky-container');
+            for(let i=0; i<8; i++) {
+                const c = document.createElement('div');
+                c.className = 'cloud';
+                c.style.width = (100 + Math.random() * 80) + 'px';
+                c.style.height = '35px';
+                c.style.top = (Math.random() * 90) + 'vh';
+                c.style.animationDuration = (15 + Math.random() * 15) + 's';
+                sky.appendChild(c);
+            }
+        }
+        initClouds();
+    </script>
+</body>
+</html>
